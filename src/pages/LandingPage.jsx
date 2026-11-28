@@ -1064,18 +1064,18 @@ export default function LandingPage() {
           <div className="section-title" style={{ textAlign: 'center', marginBottom: '4rem' }}>
             <h2 className="landing-section-heading" style={{ margin: 0 }}>Getting Started Is Simple</h2>
           </div>
-          <div style={{
+          <div className="hiw-grid" style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
             gap: '2.5rem',
             position: 'relative'
           }}>
             {/* Step 1 */}
-            <div style={{ position: 'relative', textAlign: 'center' }}>
+            <div className="hiw-step" style={{ position: 'relative', textAlign: 'center' }}>
               <div style={{
                 width: '64px', height: '64px', borderRadius: '50%', background: 'var(--accent-color)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white',
+                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white', flexShrink: 0,
                 boxShadow: '0 4px 15px rgba(242, 122, 36, 0.3)'
               }}>01</div>
               <h3 style={{ color: 'white', fontSize: '1.2rem', fontWeight: '800', marginBottom: '0.8rem', fontFamily: 'var(--font-heading)' }}>Book a Free Consultation</h3>
@@ -1085,11 +1085,11 @@ export default function LandingPage() {
             </div>
 
             {/* Step 2 */}
-            <div style={{ position: 'relative', textAlign: 'center' }}>
+            <div className="hiw-step" style={{ position: 'relative', textAlign: 'center' }}>
               <div style={{
                 width: '64px', height: '64px', borderRadius: '50%', background: 'var(--accent-color)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white',
+                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white', flexShrink: 0,
                 boxShadow: '0 4px 15px rgba(242, 122, 36, 0.3)'
               }}>02</div>
               <h3 style={{ color: 'white', fontSize: '1.2rem', fontWeight: '800', marginBottom: '0.8rem', fontFamily: 'var(--font-heading)' }}>Get Personally Matched</h3>
@@ -1099,11 +1099,11 @@ export default function LandingPage() {
             </div>
 
             {/* Step 3 */}
-            <div style={{ position: 'relative', textAlign: 'center' }}>
+            <div className="hiw-step" style={{ position: 'relative', textAlign: 'center' }}>
               <div style={{
                 width: '64px', height: '64px', borderRadius: '50%', background: 'var(--accent-color)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white',
+                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white', flexShrink: 0,
                 boxShadow: '0 4px 15px rgba(242, 122, 36, 0.3)'
               }}>03</div>
               <h3 style={{ color: 'white', fontSize: '1.2rem', fontWeight: '800', marginBottom: '0.8rem', fontFamily: 'var(--font-heading)' }}>Start Learning, 1-on-1</h3>
@@ -1113,11 +1113,11 @@ export default function LandingPage() {
             </div>
 
             {/* Step 4 */}
-            <div style={{ position: 'relative', textAlign: 'center' }}>
+            <div className="hiw-step" style={{ position: 'relative', textAlign: 'center' }}>
               <div style={{
                 width: '64px', height: '64px', borderRadius: '50%', background: 'var(--accent-color)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white',
+                margin: '0 auto 1.5rem', fontSize: '1.25rem', fontWeight: '800', color: 'white', flexShrink: 0,
                 boxShadow: '0 4px 15px rgba(242, 122, 36, 0.3)'
               }}>04</div>
               <h3 style={{ color: 'white', fontSize: '1.2rem', fontWeight: '800', marginBottom: '0.8rem', fontFamily: 'var(--font-heading)' }}>Track Real Progress</h3>

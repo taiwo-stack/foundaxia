@@ -135,3 +135,57 @@
 .lg-exam-country > div { display: flex; flex-direction: column; }
 .lg-exam-country small { color: rgba(255, 255, 255, 0.6); font-size: 0.78rem; margin-top: 0.1rem; }
 .lg-contact-note a { color: #D9620F; font-weight: 600; }
+
+/* ===== Exams: flag tabs + swipeable country cards (all screen sizes) ===== */
+.lg-exam-flags { display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.lg-exam-flag { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.55rem 0.8rem; min-width: 76px; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.75); cursor: pointer; font-family: inherit; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.lg-exam-flag .lg-flag.sm { width: 42px; height: 28px; }
+.lg-exam-flag-name { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.lg-exam-flag.on { border-color: var(--accent-color); background: rgba(242, 122, 36, 0.14); color: white; transform: translateY(-2px); }
+.lg-exam-cols { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 0.25rem 0.25rem 0.75rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.lg-exam-cols::-webkit-scrollbar { display: none; }
+.lg-exam-col { flex: 0 0 300px; scroll-snap-align: start; background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 1.25rem 1.2rem; }
+
+/* ===== Phones ===== */
+@media (max-width: 640px) {
+  /* subject tabs: one swipeable row */
+  .lg-tabs { display: flex !important; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; width: 100%; padding: 0.35rem; scrollbar-width: none; border-radius: 16px; }
+  .lg-tabs::-webkit-scrollbar { display: none; }
+  .lg-tab { flex: 0 0 auto; padding: 0.65rem 0.95rem; font-size: 0.9rem; white-space: nowrap; }
+  /* topics: compact 3-row strip that swipes sideways */
+  .lg-chip-stack > .lg-chips { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: none; max-width: 100%; }
+  .lg-chip-stack > .lg-chips::-webkit-scrollbar { display: none; }
+  .lg-chip { padding: 0.55rem 0.85rem; font-size: 0.82rem; white-space: nowrap; }
+  .lg-chip-stack { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  /* exams */
+  .lg-exams { padding: 1.25rem 0.9rem; margin-top: 2rem; }
+  .lg-exams-head h3 { font-size: 1.15rem; }
+  .lg-exam-flags { flex-wrap: nowrap; justify-content: space-between; gap: 0.3rem; }
+  .lg-exam-flag { min-width: 0; flex: 1 1 0; padding: 0.45rem 0.2rem; }
+  .lg-exam-flag .lg-flag.sm { width: 34px; height: 23px; }
+  .lg-exam-flag-name { font-size: 0.62rem; }
+  .lg-exam-col { flex-basis: 88%; }
+  /* why families choose us: swipeable cards */
+  .why-choose-right { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0.9rem !important; padding-bottom: 0.5rem; scrollbar-width: none; }
+  .why-choose-right::-webkit-scrollbar { display: none; }
+  .why-choose-right > div { flex: 0 0 82%; scroll-snap-align: start; padding: 1.25rem !important; }
+  /* how it works: number left, text right */
+  .hiw-grid { gap: 1.1rem !important; }
+  .hiw-step { display: flex; gap: 1rem; align-items: flex-start; text-align: left !important; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 1rem; }
+  .hiw-step > div:first-child { width: 46px !important; height: 46px !important; margin: 0 !important; font-size: 1rem !important; }
+  .hiw-step h3 { font-size: 1.05rem !important; margin-bottom: 0.3rem !important; }
+  .hiw-step p { font-size: 0.85rem !important; }
+  /* founder: photo beside the name */
+  .lg-founder-card { flex-direction: row; text-align: left; align-items: center; gap: 1rem; padding: 1.1rem; }
+  .lg-founder-photo { width: 92px; height: 92px; border-width: 3px; flex-shrink: 0; }
+  .lg-founder-copy .lg-lead { font-size: 0.95rem; }
+}
+
+/* each country card keeps its own height */
+.lg-exam-cols { align-items: flex-start; }
+@media (max-width: 640px) {
+  /* how it works: number on the left, title above text on the right */
+  .hiw-step { display: grid !important; grid-template-columns: 46px 1fr; column-gap: 1rem; row-gap: 0.2rem; align-items: start; }
+  .hiw-step > div:first-child { grid-row: 1 / span 2; }
+  .hiw-step h3, .hiw-step p { grid-column: 2; margin: 0 !important; }
+}
