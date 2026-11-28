@@ -107,7 +107,7 @@ const SUBJECT_TABS = {
 
 // Exams for the subjects and ages we teach. Boards shown under each exam.
 const EXAMS = [
-  { key: 'uk', note: 'Reception to Year 13', name: 'United Kingdom', groups: [
+  { key: 'uk', short: 'UK', note: 'Reception to Year 13', name: 'United Kingdom', groups: [
     ['Phonics screening check (Year 1)', []],
     ['Multiplication tables check (Year 4)', []],
     ['KS2 SATs', []],
@@ -117,20 +117,20 @@ const EXAMS = [
     ['A-level maths & sciences', ['AQA', 'Edexcel', 'OCR']],
     ['Scotland: National 5 & Highers', ['SQA']]
   ] },
-  { key: 'us', note: 'Kindergarten to Grade 12', name: 'United States', groups: [
+  { key: 'us', short: 'US', note: 'Kindergarten to Grade 12', name: 'United States', groups: [
     ['SAT & PSAT/NMSQT', []],
     ['ACT', []],
     ['AP exams', ['Calculus', 'Biology', 'Chemistry', 'Physics', 'Computer Science']],
     ['State tests', ['e.g. NY Regents', 'Texas STAAR']],
     ['ISEE & SSAT', []]
   ] },
-  { key: 'ca', note: 'Grade 1 to Grade 12', name: 'Canada', groups: [
+  { key: 'ca', short: 'Canada', note: 'Grade 1 to Grade 12', name: 'Canada', groups: [
     ['EQAO', ['Ontario']],
     ['Provincial Achievement Tests', ['Alberta']],
     ['Diploma exams', ['Alberta']],
     ['Graduation assessments', ['British Columbia']]
   ] },
-  { key: 'ng', note: 'Primary, JSS & SSS', name: 'Nigeria', groups: [
+  { key: 'ng', short: 'Nigeria', note: 'Primary, JSS & SSS', name: 'Nigeria', groups: [
     ['Common Entrance', ['NCEE']],
     ['BECE (Junior WAEC)', []],
     ['WAEC (WASSCE)', []],
@@ -138,7 +138,7 @@ const EXAMS = [
     ['JAMB (UTME)', []],
     ['Post-UTME', []]
   ] },
-  { key: 'intl', note: 'IGCSE, A-level & IB', name: 'International schools', groups: [
+  { key: 'intl', short: 'Int’l', note: 'IGCSE, A-level & IB', name: 'International schools', groups: [
     ['IGCSE', ['Cambridge', 'Pearson Edexcel']],
     ['International A-level', ['Cambridge', 'Pearson Edexcel']],
     ['IB', ['MYP', 'Diploma Programme']]
@@ -147,6 +147,28 @@ const EXAMS = [
 
 export function SubjectsAndExams({ onPickSubject, onViewAll }) {
   const [tab, setTab] = useState('Maths');
+  const examTrackRef = useRef(null);
+  const [examIdx, setExamIdx] = useState(0);
+  // Which country card is in view, so its flag tab lights up.
+  const onExamScroll = () => {
+    const el = examTrackRef.current;
+    if (!el) return;
+    const cards = [...el.children];
+    let best = 0, bestDist = Infinity;
+    cards.forEach((c, i) => {
+      const d = Math.abs(c.offsetLeft - el.scrollLeft);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    // At the far right end, the last card counts as current.
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) best = cards.length - 1;
+    setExamIdx(best);
+  };
+  const goToExam = (i) => {
+    const el = examTrackRef.current;
+    const card = el && el.children[i];
+    if (card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft - el.clientLeft, behavior: 'smooth' });
+    setExamIdx(i);
+  };
   return (
     <section className="lg-section lg-dark" id="subjects-section">
       <div className="container">
@@ -180,7 +202,19 @@ export function SubjectsAndExams({ onPickSubject, onViewAll }) {
             <h3>Exams &amp; boards we prepare for</h3>
             <p>Tell us the exam board and we’ll match a tutor who knows that specification.</p>
           </div>
-          <div className="lg-exam-cols">
+          {/* Flags show every region at a glance; tap one or swipe the cards */}
+          <div className="lg-exam-flags" role="tablist" aria-label="Choose a country">
+            {EXAMS.map((c, i) => {
+              const Flag = FLAGS[c.key];
+              return (
+                <button key={c.key} type="button" role="tab" aria-selected={examIdx === i} className={`lg-exam-flag${examIdx === i ? ' on' : ''}`} onClick={() => goToExam(i)}>
+                  <span className="lg-flag sm" aria-hidden="true"><Flag width="100%" height="100%" /></span>
+                  <span className="lg-exam-flag-name">{c.short}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="lg-exam-cols" ref={examTrackRef} onScroll={onExamScroll}>
             {EXAMS.map(c => {
               const Flag = FLAGS[c.key];
               return (

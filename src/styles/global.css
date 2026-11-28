@@ -1172,3 +1172,6 @@ footer {
 
 /* Leave room for the fixed menu bar when jumping to a section */
 section[id], #exams, #register { scroll-margin-top: 96px; }
+
+/* very small phones: the tagline would overlap the logo */
+@media (max-width: 380px) { .logo-tagline { display: none; } }
