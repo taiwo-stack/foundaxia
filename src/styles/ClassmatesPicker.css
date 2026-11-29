@@ -1,0 +1,10 @@
+.cmp { background: #F7FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.cmp-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cmp-title { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: 0.85rem; color: #2D3748; }
+.cmp-title small { font-weight: 500; color: #718096; }
+.cmp-all { border: none; background: none; color: var(--primary-color); font-weight: 700; font-size: 0.8rem; cursor: pointer; text-decoration: underline; padding: 0; }
+.cmp-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cmp-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.7rem; border-radius: 999px; border: 1.5px solid #CBD5E0; background: white; font-size: 0.82rem; color: #2D3748; cursor: pointer; user-select: none; }
+.cmp-chip input { accent-color: var(--accent-color); margin: 0; }
+.cmp-chip.on { border-color: var(--accent-color); background: #FFF4EC; font-weight: 600; }
+.cmp-note { color: #2F855A; font-weight: 600; font-size: 0.8rem; }

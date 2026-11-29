@@ -28,6 +28,7 @@ import '../styles/TutorSchedule.css';
 import { personIds, isOneOf, inThread } from '../utils/chatIds';
 import { tzLabel, classZone, timeIn, dateTimeIn } from '../utils/timeZone';
 import QuizImport from '../components/QuizImport';
+import ClassmatesPicker from '../components/ClassmatesPicker';
 import { QuestionTypePicker, DragQuestionEditor, validateQuestions, isBlankQuestion, FlashcardEditor, blankCards, validateCards, cleanCards } from '../components/QuestionEditors';
 import { parseCards } from '../components/FlashcardDeck';
 import { questionKind, isFlashcardTask } from '../../api/_quizGrade.js';
@@ -176,6 +177,7 @@ export default function TutorDashboard({ user }) {
 
   // Scheduling state inputs
   const [schStudentId, setSchStudentId] = useState('');
+  const [schExtraIds, setSchExtraIds] = useState([]); // classmates added to the same class
   const [schCourseId, setSchCourseId] = useState('');
   const [schTitle, setSchTitle] = useState('');
   const [schStart, setSchStart] = useState('');
@@ -525,6 +527,8 @@ export default function TutorDashboard({ user }) {
     if (!schStudentId || !schCourseId || !schTitle) {
       return alert('Fill out schedule title, student, and course.');
     }
+    // The chosen student plus any classmates ticked for a group class
+    const classStudentIds = [schStudentId, ...schExtraIds.filter(id => id !== schStudentId)];
 
     if (schType === 'single') {
       if (!schStart || !schEnd) {
@@ -533,24 +537,30 @@ export default function TutorDashboard({ user }) {
       if (new Date(schEnd) <= new Date(schStart)) {
         return alert('End time must be after the start time.');
       }
+      // One row per student; on a part-way failure, the rows already saved are kept and shown.
+      const made = [];
       try {
-        const saved = await saveSchedule({
-          student_id: schStudentId,
-          course_id: schCourseId,
-          tutor_id: actualTutorId,
-          title: schTitle,
-          // Convert the datetime-local input's timezone-less value ("2026-09-10T14:30") to a
-          // real UTC instant. Without this, Postgres stores the literal string as if it were
-          // already UTC, silently shifting the effective time by the tutor's own UTC offset -
-          // which can push a class that's genuinely upcoming into appearing already past.
-          start_time: zonedToUtc(schStart, schTz).toISOString(),
-          end_time: zonedToUtc(schEnd, schTz).toISOString(),
-          meeting_link: schLink,
-          meeting_link_2: schLink2,
-          time_zone: schTz
-        });
-        setSchedules(prev => [...prev, { ...saved, time_zone: schTz }]);
-        rememberStudentZone(schStudentId, schTz);
+        for (const sid of classStudentIds) {
+          const saved = await saveSchedule({
+            student_id: sid,
+            course_id: schCourseId,
+            tutor_id: actualTutorId,
+            title: schTitle,
+            // Convert the datetime-local input's timezone-less value ("2026-09-10T14:30") to a
+            // real UTC instant. Without this, Postgres stores the literal string as if it were
+            // already UTC, silently shifting the effective time by the tutor's own UTC offset -
+            // which can push a class that's genuinely upcoming into appearing already past.
+            start_time: zonedToUtc(schStart, schTz).toISOString(),
+            end_time: zonedToUtc(schEnd, schTz).toISOString(),
+            meeting_link: schLink,
+            meeting_link_2: schLink2,
+            time_zone: schTz
+          });
+          made.push({ ...saved, time_zone: schTz });
+        }
+        setSchedules(prev => [...prev, ...made]);
+        classStudentIds.forEach(sid => rememberStudentZone(sid, schTz));
+        setSchExtraIds([]);
         setSchTitle('');
         setSchStart('');
         setSchEnd('');
@@ -560,9 +570,10 @@ export default function TutorDashboard({ user }) {
         setSchLink('');
         setSchLink2('');
         setSchShowLink2(false);
-        alert('Virtual class scheduled successfully!');
+        alert(classStudentIds.length > 1 ? `Class scheduled for ${classStudentIds.length} students!` : 'Virtual class scheduled successfully!');
       } catch (err) {
-        alert('Error scheduling class: ' + err.message);
+        if (made.length > 0) setSchedules(prev => [...prev, ...made]);
+        alert('Error scheduling class: ' + err.message + (made.length > 0 ? `\n\nIt was saved for ${made.length} student(s) before the error.` : ''));
       }
     } else {
       // Recurring series generator
@@ -600,18 +611,20 @@ export default function TutorDashboard({ user }) {
             const startISO = zonedToUtc(`${dateStr}T${schRecurStartTime}`, schTz).toISOString();
             const endISO = zonedToUtc(`${dateStr}T${schRecurEndTime}`, schTz).toISOString();
 
-            const saved = await saveSchedule({
-              student_id: schStudentId,
-              course_id: schCourseId,
-              tutor_id: actualTutorId,
-              title: schTitle,
-              start_time: startISO,
-              end_time: endISO,
-              meeting_link: schLink,
-              meeting_link_2: schLink2,
-              time_zone: schTz
-            });
-            generated.push(saved && { ...saved, time_zone: schTz });
+            for (const sid of classStudentIds) {
+              const saved = await saveSchedule({
+                student_id: sid,
+                course_id: schCourseId,
+                tutor_id: actualTutorId,
+                title: schTitle,
+                start_time: startISO,
+                end_time: endISO,
+                meeting_link: schLink,
+                meeting_link_2: schLink2,
+                time_zone: schTz
+              });
+              generated.push(saved && { ...saved, time_zone: schTz });
+            }
           }
           curr.setDate(curr.getDate() + 1);
         }
@@ -620,7 +633,8 @@ export default function TutorDashboard({ user }) {
           alert('No classes scheduled. Verify that selected weekdays fall within your start and end date range.');
         } else {
           setSchedules(prev => [...prev, ...generated.filter(Boolean)]);
-          rememberStudentZone(schStudentId, schTz);
+          classStudentIds.forEach(sid => rememberStudentZone(sid, schTz));
+          setSchExtraIds([]);
           setSchTitle('');
           setSchLink('');
           setSchLink2('');
@@ -629,7 +643,9 @@ export default function TutorDashboard({ user }) {
           setSchRecurStartTime('');
           setSchRecurEndTime('');
           setSchRecurDays([]);
-          alert(`Successfully scheduled ${generated.length} recurring class sessions!`);
+          alert(classStudentIds.length > 1
+            ? `Scheduled ${generated.length / classStudentIds.length} sessions for ${classStudentIds.length} students (${generated.length} in total)!`
+            : `Successfully scheduled ${generated.length} recurring class sessions!`);
         }
       } catch (err) {
         const ok = generated.filter(Boolean);
@@ -861,7 +877,10 @@ export default function TutorDashboard({ user }) {
                 };
                 const duration = minutesBetween(curStart, curEnd);
 
-                const studentName = myStudents.find(s => s.id === schStudentId)?.full_name;
+                const studentName = (() => {
+                  const first = myStudents.find(s => s.id === schStudentId)?.full_name;
+                  return first && schExtraIds.length ? `${first} +${schExtraIds.length}` : first;
+                })();
                 const when = schType === 'single'
                   ? (schDate && schStartTime && schEndTime
                       ? `${new Date(`${schDate}T00:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${fmt12(schStartTime)}–${fmt12(schEndTime)}`
@@ -881,7 +900,7 @@ export default function TutorDashboard({ user }) {
                     <div className="tsch-step-label"><span>1</span> Who &amp; what</div>
                     <label className="tsch-field">
                       <span>Student *</span>
-                      <select value={schStudentId} onChange={(e) => { setSchStudentId(e.target.value); setSchCourseId(''); }} required>
+                      <select value={schStudentId} onChange={(e) => { setSchStudentId(e.target.value); setSchCourseId(''); setSchExtraIds([]); }} required>
                         <option value="">Choose a student</option>
                         {myStudents.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
                       </select>
@@ -889,11 +908,19 @@ export default function TutorDashboard({ user }) {
                     </label>
                     <label className="tsch-field">
                       <span>Course *</span>
-                      <select value={schCourseId} onChange={(e) => setSchCourseId(e.target.value)} required disabled={!schStudentId}>
+                      <select value={schCourseId} onChange={(e) => { setSchCourseId(e.target.value); setSchExtraIds([]); }} required disabled={!schStudentId}>
                         <option value="">{schStudentId ? 'Choose a course' : 'Choose a student first'}</option>
                         {studentCourses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
                       </select>
                     </label>
+                    {schCourseId && (
+                      <ClassmatesPicker
+                        candidates={[...new Set(myEnrollments.filter(sc => sc.course_id === schCourseId && sc.student_id !== schStudentId).map(sc => sc.student_id))]
+                          .map(id => students.find(s => s.id === id)).filter(Boolean)}
+                        selected={schExtraIds}
+                        onChange={setSchExtraIds}
+                      />
+                    )}
                     {schCourseId && (
                       <label className="tsch-field">
                         <span>Topic *</span>
