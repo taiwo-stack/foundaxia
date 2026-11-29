@@ -45,6 +45,7 @@ import '../styles/Dashboard.css';
 import { personIds, isOneOf, inThread } from '../utils/chatIds';
 import { tzLabel, classZone, timeIn, dateTimeIn } from '../utils/timeZone';
 import QuizImport from '../components/QuizImport';
+import ClassmatesPicker from '../components/ClassmatesPicker';
 import EditScheduleModal, { TimeZoneSelect } from '../components/EditScheduleModal';
 import { zonedToUtc, recallStudentZone, rememberStudentZone } from '../utils/timeZone';
 
@@ -200,6 +201,7 @@ export default function AdminDashboard({ user, onLogout }) {
 
   // Class scheduling state inputs
   const [schStudentId, setSchStudentId] = useState('');
+  const [schExtraIds, setSchExtraIds] = useState([]); // classmates added to the same class
   const [schTz, setSchTz] = useState(() => recallStudentZone(''));
   const [editingSchedule, setEditingSchedule] = useState(null);
   useEffect(() => { if (schStudentId) setSchTz(recallStudentZone(schStudentId)); }, [schStudentId]);
@@ -1102,28 +1104,36 @@ export default function AdminDashboard({ user, onLogout }) {
     if (new Date(schEnd) <= new Date(schStart)) {
       return alert('End time must be after the start time.');
     }
+    // The chosen student plus any classmates ticked for a group class; one row each.
+    const classStudentIds = [schStudentId, ...schExtraIds.filter(id => id !== schStudentId)];
+    const made = [];
     try {
-      const saved = await saveSchedule({
-        student_id: schStudentId,
-        course_id: schCourseId,
-        tutor_id: schTutorId,
-        title: schTitle,
-        start_time: zonedToUtc(schStart, schTz).toISOString(),
-        end_time: zonedToUtc(schEnd, schTz).toISOString(),
-        meeting_link: schLink || null,
-        meeting_link_2: schLink2 || null,
-        time_zone: schTz
-      });
-      setSchedules(prev => [...prev, { ...saved, time_zone: schTz }]);
-      rememberStudentZone(schStudentId, schTz);
+      for (const sid of classStudentIds) {
+        const saved = await saveSchedule({
+          student_id: sid,
+          course_id: schCourseId,
+          tutor_id: schTutorId,
+          title: schTitle,
+          start_time: zonedToUtc(schStart, schTz).toISOString(),
+          end_time: zonedToUtc(schEnd, schTz).toISOString(),
+          meeting_link: schLink || null,
+          meeting_link_2: schLink2 || null,
+          time_zone: schTz
+        });
+        made.push({ ...saved, time_zone: schTz });
+      }
+      setSchedules(prev => [...prev, ...made]);
+      classStudentIds.forEach(sid => rememberStudentZone(sid, schTz));
+      setSchExtraIds([]);
       setSchTitle('');
       setSchStart('');
       setSchEnd('');
       setSchLink('');
       setSchLink2('');
-      alert('Class scheduled successfully!');
+      alert(classStudentIds.length > 1 ? `Class scheduled for ${classStudentIds.length} students!` : 'Class scheduled successfully!');
     } catch (err) {
-      alert('Error: ' + err.message);
+      if (made.length > 0) setSchedules(prev => [...prev, ...made]);
+      alert('Error: ' + err.message + (made.length > 0 ? `\n\nIt was saved for ${made.length} student(s) before the error.` : ''));
     }
   };
 
@@ -2214,7 +2224,7 @@ export default function AdminDashboard({ user, onLogout }) {
                     <label>Student *</label>
                     <select
                       value={schStudentId}
-                      onChange={(e) => { setSchStudentId(e.target.value); setSchCourseId(''); setSchTutorId(''); }}
+                      onChange={(e) => { setSchStudentId(e.target.value); setSchCourseId(''); setSchTutorId(''); setSchExtraIds([]); }}
                       required
                       style={{ padding: '0.8rem', borderRadius: '10px', border: '2px solid #e2e8f0', width: '100%', fontFamily: 'inherit' }}
                     >
@@ -2229,6 +2239,7 @@ export default function AdminDashboard({ user, onLogout }) {
                       onChange={(e) => {
                         const courseId = e.target.value;
                         setSchCourseId(courseId);
+                        setSchExtraIds([]);
                         // Default the tutor to whoever teaches this student in that course
                         const enr = studentCourses.find(sc => sc.student_id === schStudentId && sc.course_id === courseId);
                         if (enr?.tutor_id) setSchTutorId(enr.tutor_id);
@@ -2257,6 +2268,14 @@ export default function AdminDashboard({ user, onLogout }) {
                     </select>
                   </div>
                 </div>
+                {schCourseId && (
+                  <ClassmatesPicker
+                    candidates={[...new Set(studentCourses.filter(sc => sc.course_id === schCourseId && sc.student_id !== schStudentId).map(sc => sc.student_id))]
+                      .map(id => students.find(s => s.id === id)).filter(Boolean)}
+                    selected={schExtraIds}
+                    onChange={setSchExtraIds}
+                  />
+                )}
                 <div className="form-group">
                   <label>Class Title *</label>
                   <input type="text" value={schTitle} onChange={(e) => setSchTitle(e.target.value)} placeholder="e.g. Algebra Revision" required />
