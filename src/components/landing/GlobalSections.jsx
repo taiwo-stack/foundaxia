@@ -97,6 +97,9 @@ export function InsideClassroom() {
 }
 
 /* ---------- 2b. Subjects & exam boards ---------- */
+// Shorter tab names for phones, so all four tabs fit on one line.
+const TAB_SHORT = { 'Coding & Tech': 'Coding' };
+
 // Subjects match the courses FoundaXia offers.
 const SUBJECT_TABS = {
   'Maths': ['Early maths & number', 'Times tables & arithmetic', 'Fractions, decimals & percentages', 'Ratio & proportion', 'Pre-algebra', 'Algebra', 'Geometry', 'Trigonometry', 'Statistics & probability', 'Functions & pre-calculus', 'Calculus', 'Exam technique & past papers'],
@@ -180,8 +183,9 @@ export function SubjectsAndExams({ onPickSubject, onViewAll }) {
 
         <div className="lg-tabs" role="tablist" aria-label="Subjects">
           {Object.keys(SUBJECT_TABS).map(t => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} className={`lg-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} className={`lg-tab${tab === t ? ' on' : ''}${TAB_SHORT[t] ? ' has-short' : ''}`} onClick={() => setTab(t)}>
               <span className="lg-tab-name">{t}</span>
+              {TAB_SHORT[t] && <span className="lg-tab-short">{TAB_SHORT[t]}</span>}
               <span className="lg-tab-count">{SUBJECT_TABS[t].length}</span>
             </button>
           ))}
