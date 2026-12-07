@@ -33,7 +33,7 @@ import { QuestionTypePicker, DragQuestionEditor, validateQuestions, isBlankQuest
 import { parseCards } from '../components/FlashcardDeck';
 import { questionKind, isFlashcardTask } from '../../api/_quizGrade.js';
 import EditScheduleModal, { TimeZoneSelect } from '../components/EditScheduleModal';
-import { zonedToUtc, recallStudentZone, rememberStudentZone } from '../utils/timeZone';
+import { zonedToUtc, recallStudentZone, rememberStudentZone, pastClassProblem } from '../utils/timeZone';
 
 const formatMessageTime = (dateStr) => {
   if (!dateStr) return '';
@@ -537,6 +537,8 @@ export default function TutorDashboard({ user }) {
       if (new Date(schEnd) <= new Date(schStart)) {
         return alert('End time must be after the start time.');
       }
+      const pastProblem = pastClassProblem(zonedToUtc(schEnd, schTz), schTz);
+      if (pastProblem) return alert(pastProblem);
       // One row per student; on a part-way failure, the rows already saved are kept and shown.
       const made = [];
       try {
@@ -593,6 +595,7 @@ export default function TutorDashboard({ user }) {
       // Saved one by one; if a save fails part-way, the sessions already created are real rows,
       // so they must still be shown and reported.
       const generated = [];
+      let skippedPast = 0; // sessions in the range that have already ended
       try {
         const [yr, mo, dy] = schRecurStartDate.split('-').map(Number);
         const [endYr, endMo, endDy] = schRecurEndDate.split('-').map(Number);
@@ -610,6 +613,7 @@ export default function TutorDashboard({ user }) {
 
             const startISO = zonedToUtc(`${dateStr}T${schRecurStartTime}`, schTz).toISOString();
             const endISO = zonedToUtc(`${dateStr}T${schRecurEndTime}`, schTz).toISOString();
+            if (new Date(endISO) <= new Date()) { skippedPast++; curr.setDate(curr.getDate() + 1); continue; }
 
             for (const sid of classStudentIds) {
               const saved = await saveSchedule({
@@ -630,7 +634,9 @@ export default function TutorDashboard({ user }) {
         }
 
         if (generated.length === 0) {
-          alert('No classes scheduled. Verify that selected weekdays fall within your start and end date range.');
+          alert(skippedPast > 0
+            ? pastClassProblem(new Date(0), schTz).replace('This class would', 'Every session in this range would')
+            : 'No classes scheduled. Verify that selected weekdays fall within your start and end date range.');
         } else {
           setSchedules(prev => [...prev, ...generated.filter(Boolean)]);
           classStudentIds.forEach(sid => rememberStudentZone(sid, schTz));
@@ -643,9 +649,10 @@ export default function TutorDashboard({ user }) {
           setSchRecurStartTime('');
           setSchRecurEndTime('');
           setSchRecurDays([]);
-          alert(classStudentIds.length > 1
+          alert((classStudentIds.length > 1
             ? `Scheduled ${generated.length / classStudentIds.length} sessions for ${classStudentIds.length} students (${generated.length} in total)!`
-            : `Successfully scheduled ${generated.length} recurring class sessions!`);
+            : `Successfully scheduled ${generated.length} recurring class sessions!`)
+            + (skippedPast > 0 ? `\n\n${skippedPast} session(s) were skipped because their time has already passed.` : ''));
         }
       } catch (err) {
         const ok = generated.filter(Boolean);
