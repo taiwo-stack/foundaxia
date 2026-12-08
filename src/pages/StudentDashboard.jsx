@@ -32,6 +32,7 @@ import '../styles/StudentProfile.css';
 import '../styles/DashboardMobile.css';
 import { personIds, isOneOf, inThread } from '../utils/chatIds';
 import { tzLabel, classZone, timeIn, dateIn } from '../utils/timeZone';
+import { serverNow, syncServerClock } from '../utils/serverClock';
 
 const formatMessageTime = (dateStr) => {
   if (!dateStr) return '';
@@ -240,6 +241,18 @@ export default function StudentDashboard({ user, onLogout }) {
   useEffect(() => {
     loadStudentData();
   }, [studentId]);
+
+  // Check the device clock against the server's on open and every few minutes, then
+  // re-render so classes are sorted into upcoming / history by the corrected time.
+  // The tick also moves a class to history once it ends, without a reload.
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    const tick = () => setClockTick(n => n + 1);
+    syncServerClock().then(tick);
+    const resync = setInterval(() => syncServerClock().then(tick), 5 * 60 * 1000);
+    const rerender = setInterval(tick, 60 * 1000);
+    return () => { clearInterval(resync); clearInterval(rerender); };
+  }, []);
 
   // Poll for live whiteboard sessions a tutor has started and invited this student to
   const [liveSessions, setLiveSessions] = useState([]);
@@ -469,7 +482,8 @@ export default function StudentDashboard({ user, onLogout }) {
   const attendanceRate = totalClasses > 0 ? Math.round((attendedCount / totalClasses) * 100) : null; // null = nothing marked yet
 
   // Next Incoming & Today's classes
-  const now = new Date();
+  // Server-corrected time: a wrong device clock must not hide a live class or its join link.
+  const now = serverNow();
   // A class only counts as over once it has ENDED, so late students still get the
   // join link. Classes without an end_time are assumed to last one hour.
   const classEnd = (sch) => sch.end_time

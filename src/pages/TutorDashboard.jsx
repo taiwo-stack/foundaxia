@@ -34,6 +34,7 @@ import { parseCards } from '../components/FlashcardDeck';
 import { questionKind, isFlashcardTask } from '../../api/_quizGrade.js';
 import EditScheduleModal, { TimeZoneSelect } from '../components/EditScheduleModal';
 import { zonedToUtc, recallStudentZone, rememberStudentZone, pastClassProblem } from '../utils/timeZone';
+import { serverNow, syncServerClock } from '../utils/serverClock';
 
 const formatMessageTime = (dateStr) => {
   if (!dateStr) return '';
@@ -523,6 +524,7 @@ export default function TutorDashboard({ user }) {
 
   const handleCreateSchedule = async (e) => {
     e.preventDefault();
+    await syncServerClock(); // so "already over" is judged by real time, not this device's clock
     const actualTutorId = tutorInfo?.id || tutorId;
     if (!schStudentId || !schCourseId || !schTitle) {
       return alert('Fill out schedule title, student, and course.');
@@ -613,7 +615,7 @@ export default function TutorDashboard({ user }) {
 
             const startISO = zonedToUtc(`${dateStr}T${schRecurStartTime}`, schTz).toISOString();
             const endISO = zonedToUtc(`${dateStr}T${schRecurEndTime}`, schTz).toISOString();
-            if (new Date(endISO) <= new Date()) { skippedPast++; curr.setDate(curr.getDate() + 1); continue; }
+            if (new Date(endISO) <= serverNow()) { skippedPast++; curr.setDate(curr.getDate() + 1); continue; }
 
             for (const sid of classStudentIds) {
               const saved = await saveSchedule({

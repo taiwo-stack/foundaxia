@@ -1,3 +1,5 @@
+import { serverNow } from './serverClock';
+
 // Class times are stored as one universal moment plus the zone they were booked in
 // (the student's). They are shown in that zone and labelled, e.g. "4:00 PM UK time (GMT)".
 
@@ -128,11 +130,12 @@ export const utcToZonedInput = (value, tz = viewerTimeZone()) => {
 // The message shows the current time in the class's zone, since the tutor's own clock
 // (or a wrongly set computer time zone) can make a past time look like the future.
 export const pastClassProblem = (endDate, tz) => {
-  if (!(endDate instanceof Date) || isNaN(endDate) || endDate > new Date()) return '';
-  const nowThere = new Date().toLocaleString([], { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const now = serverNow();
+  if (!(endDate instanceof Date) || isNaN(endDate) || endDate > now) return '';
+  const nowThere = now.toLocaleString([], { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return `This class would already be over, so it would go straight to the student's class history with no join link.
 
-It is now ${nowThere} ${tzLabel(new Date(), tz)}. Pick a later date or time.`;
+It is now ${nowThere} ${tzLabel(now, tz)}. Pick a later date or time.`;
 };
 
 // Remember which zone a student's classes are entered in, per browser.
