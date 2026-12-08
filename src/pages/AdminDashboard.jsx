@@ -47,7 +47,7 @@ import { tzLabel, classZone, timeIn, dateTimeIn } from '../utils/timeZone';
 import QuizImport from '../components/QuizImport';
 import ClassmatesPicker from '../components/ClassmatesPicker';
 import EditScheduleModal, { TimeZoneSelect } from '../components/EditScheduleModal';
-import { zonedToUtc, recallStudentZone, rememberStudentZone } from '../utils/timeZone';
+import { zonedToUtc, recallStudentZone, rememberStudentZone, pastClassProblem } from '../utils/timeZone';
 
 // Material file_type convention shared with the tutor and student dashboards:
 // 'html_slide' | 'powerpoint' (set by caller) | 'pdf' | 'image' | 'video' | 'doc' | 'other'
@@ -1104,6 +1104,8 @@ export default function AdminDashboard({ user, onLogout }) {
     if (new Date(schEnd) <= new Date(schStart)) {
       return alert('End time must be after the start time.');
     }
+    const pastProblem = pastClassProblem(zonedToUtc(schEnd, schTz), schTz);
+    if (pastProblem) return alert(pastProblem);
     // The chosen student plus any classmates ticked for a group class; one row each.
     const classStudentIds = [schStudentId, ...schExtraIds.filter(id => id !== schStudentId)];
     const made = [];

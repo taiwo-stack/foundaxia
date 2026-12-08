@@ -49,11 +49,20 @@ export const tzAbbr = (date = new Date(), tz = viewerTimeZone()) => {
   return a;
 };
 
-// "Canada time (EST)", "UK time (GMT)", "Nigeria time (WAT)", "Dubai time (GMT+4)"
+// Fixed-offset zones ("Etc/GMT+8", "UTC") name no place, and the Etc names have the
+// sign reversed: Etc/GMT+8 is 8 hours BEHIND GMT. Using the name as a place printed
+// "GMT+8 time (GMT-8)", so these zones are named by their real offset instead.
+const isFixedOffsetZone = (tz) => /^(Etc\/|UTC$|GMT$)/.test(tz || '');
+
+const placeOf = (tz) => PLACE[tz] || (tz.split('/').pop() || tz).replace(/_/g, ' ');
+
+// "Canada time (EST)", "UK time (GMT)", "Nigeria time (WAT)", "Dubai time (GMT+4)",
+// and for fixed-offset zones just "GMT-8 time".
 export const tzLabel = (date = new Date(), tz = viewerTimeZone()) => {
   const d = date instanceof Date ? date : new Date(date);
-  const place = PLACE[tz] || (tz.split('/').pop() || tz).replace(/_/g, ' ');
   const abbr = tzAbbr(isNaN(d) ? new Date() : d, tz);
+  if (isFixedOffsetZone(tz)) return `${abbr || 'GMT'} time`;
+  const place = placeOf(tz);
   return abbr ? `${place} time (${abbr})` : `${place} time`;
 };
 
@@ -81,7 +90,7 @@ export const zoneOptions = () => {
   const mine = viewerTimeZone();
   return ZONE_OPTIONS.some(z => z.tz === mine)
     ? ZONE_OPTIONS
-    : [{ tz: mine, label: `${(mine.split('/').pop() || mine).replace(/_/g, ' ')} time` }, ...ZONE_OPTIONS];
+    : [{ tz: mine, label: isFixedOffsetZone(mine) ? 'Your computer time' : `${placeOf(mine)} time` }, ...ZONE_OPTIONS];
 };
 
 // Minutes ahead of UTC that `tz` is at the instant `date`.
@@ -112,6 +121,18 @@ export const utcToZonedInput = (value, tz = viewerTimeZone()) => {
     timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
   }).formatToParts(d).map(x => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${String(+p.hour % 24).padStart(2, '0')}:${p.minute}`;
+};
+
+// A class whose end is already past would go straight into the student's class history
+// with no join button. Returns why it can't be scheduled, or '' when it is still ahead.
+// The message shows the current time in the class's zone, since the tutor's own clock
+// (or a wrongly set computer time zone) can make a past time look like the future.
+export const pastClassProblem = (endDate, tz) => {
+  if (!(endDate instanceof Date) || isNaN(endDate) || endDate > new Date()) return '';
+  const nowThere = new Date().toLocaleString([], { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return `This class would already be over, so it would go straight to the student's class history with no join link.
+
+It is now ${nowThere} ${tzLabel(new Date(), tz)}. Pick a later date or time.`;
 };
 
 // Remember which zone a student's classes are entered in, per browser.
