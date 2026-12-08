@@ -259,6 +259,38 @@ export default function StudentDashboard({ user, onLogout }) {
     return () => clearInterval(interval);
   }, [studentInfo?.id, studentId]);
 
+  // Classes used to load only once, so a class a tutor scheduled while this page was open
+  // never appeared until a reload. Re-fetch on a timer and whenever the tab regains focus.
+  useEffect(() => {
+    if (!studentId) return;
+    const refreshSchedules = async () => {
+      try {
+        const myIds = personIds(studentInfo, studentId);
+        const isMine = (x) => isOneOf(x.student_id, myIds);
+        const [schList, attList] = await Promise.all([getSchedules(), getAttendance()]);
+        const sameRows = (prev, next) => prev.length === next.length &&
+          prev.every((r, i) => r.id === next[i].id && r.start_time === next[i].start_time &&
+            r.end_time === next[i].end_time && r.status === next[i].status &&
+            r.meeting_link === next[i].meeting_link && r.meeting_link_2 === next[i].meeting_link_2 && r.title === next[i].title);
+        const mySch = (schList || []).filter(isMine);
+        const myAtt = (attList || []).filter(isMine);
+        setSchedules(prev => (sameRows(prev, mySch) ? prev : mySch));
+        setAttendanceLogs(prev => (sameRows(prev, myAtt) ? prev : myAtt));
+      } catch (err) {
+        console.error('Error refreshing schedules:', err);
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') refreshSchedules(); };
+    const interval = setInterval(refreshSchedules, 30000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refreshSchedules);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refreshSchedules);
+    };
+  }, [studentId, studentInfo?.id, studentInfo?.profile_id]);
+
   // Chat used to load only once; poll so new tutor messages and the unread badge update.
   useEffect(() => {
     if (!studentId) return;
